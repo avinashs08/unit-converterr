@@ -1,3 +1,4 @@
+
 name: Unit Converter CI-CD Pipeline
 
 on:
@@ -5,11 +6,19 @@ on:
     branches:
       - main
 
+  pull_request:
+    branches:
+      - main
+    types:
+      - closed
+
 permissions:
   contents: read
 
 jobs:
   build-test-and-push:
+    if: github.event_name == 'push' || github.event.pull_request.merged == true
+
     runs-on: ubuntu-latest
 
     steps:
@@ -41,5 +50,5 @@ jobs:
           context: .
           push: true
           tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/unit-converter:latest
-            ${{ secrets.DOCKERHUB_USERNAME }}/unit-converter:${{ github.run_number }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/unit-converterr:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/unit-converterr:${{ github.run_number }}
