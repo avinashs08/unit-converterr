@@ -1,5 +1,5 @@
-pipeline {
 
+pipeline {
     agent any
 
     environment {
@@ -7,32 +7,26 @@ pipeline {
     }
 
     stages {
-
         stage('Checkout') {
             steps {
-                echo 'Getting code from GitHub'
                 checkout scm
             }
         }
 
-        stage('Maven Build') {
+        stage('Maven Build and Test') {
             steps {
-                echo 'Building Unit Converter'
                 bat 'mvn clean package'
             }
         }
 
         stage('Docker Build') {
             steps {
-                echo 'Building Docker image'
-
                 bat 'docker build -t %DOCKER_IMAGE%:%BUILD_NUMBER% .'
-
                 bat 'docker tag %DOCKER_IMAGE%:%BUILD_NUMBER% %DOCKER_IMAGE%:latest'
             }
         }
 
-        stage('Docker Hub Login and Push') {
+        stage('Docker Hub Login') {
             steps {
                 withCredentials([
                     usernamePassword(
@@ -41,24 +35,26 @@ pipeline {
                         passwordVariable: 'DOCKER_PASS'
                     )
                 ]) {
-
-                    bat 'echo %DOCKER_PASS%| docker login -u %DOCKER_USER% --password-stdin'
-
-                    bat 'docker push %DOCKER_IMAGE%:%BUILD_NUMBER%'
-
-                    bat 'docker push %DOCKER_IMAGE%:latest'
-
-                    bat 'docker logout'
+                    powershell '''
+                        $env:DOCKER_PASS | docker login -u $env:DOCKER_USER --password-stdin
+                        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+                    '''
                 }
+            }
+        }
+
+        stage('Push Docker Image') {
+            steps {
+                bat 'docker push %DOCKER_IMAGE%:%BUILD_NUMBER%'
+                bat 'docker push %DOCKER_IMAGE%:latest'
             }
         }
     }
 
     post {
         success {
-            echo 'Unit Converter image uploaded successfully!'
+            echo 'Unit Converter successfully built and pushed!'
         }
-
         failure {
             echo 'Pipeline failed. Check Console Output.'
         }
