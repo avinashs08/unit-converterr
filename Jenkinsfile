@@ -15,18 +15,20 @@ pipeline {
 
         stage('Maven Build and Test') {
             steps {
+                echo 'Building Unit Converter'
                 bat 'mvn clean package'
             }
         }
 
         stage('Docker Build') {
             steps {
+                echo 'Building Docker image'
                 bat 'docker build -t %DOCKER_IMAGE%:%BUILD_NUMBER% .'
                 bat 'docker tag %DOCKER_IMAGE%:%BUILD_NUMBER% %DOCKER_IMAGE%:latest'
             }
         }
 
-        stage('Docker Hub Login') {
+        stage('Docker Hub Login and Push') {
             steps {
                 withCredentials([
                     usernamePassword(
@@ -39,21 +41,17 @@ pipeline {
                         $env:DOCKER_PASS | docker login -u $env:DOCKER_USER --password-stdin
                         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
                     '''
-                }
-            }
-        }
 
-        stage('Push Docker Image') {
-            steps {
-                bat 'docker push %DOCKER_IMAGE%:%BUILD_NUMBER%'
-                bat 'docker push %DOCKER_IMAGE%:latest'
+                    bat 'docker push %DOCKER_IMAGE%:%BUILD_NUMBER%'
+                    bat 'docker push %DOCKER_IMAGE%:latest'
+                }
             }
         }
     }
 
     post {
         success {
-            echo 'Unit Converter successfully built and pushed!'
+            echo 'Unit Converter image uploaded successfully!'
         }
         failure {
             echo 'Pipeline failed. Check Console Output.'
