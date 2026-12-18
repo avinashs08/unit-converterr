@@ -39,11 +39,13 @@ pipeline {
                 ]) {
                     powershell '''
                         $env:DOCKER_PASS | docker login -u $env:DOCKER_USER --password-stdin
-                        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+                        if ($LASTEXITCODE -ne 0) { 
+                            exit 1 }
                     '''
 
-                    bat 'docker push %DOCKER_IMAGE%:%BUILD_NUMBER%'
-                    bat 'docker push %DOCKER_IMAGE%:latest'
+                        docker push avinashs08/unit-converterr:12
+                        docker push avinashs08/unit-converterr:latest
+                    '''
                 }
             }
         }
