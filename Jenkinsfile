@@ -3,7 +3,7 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_IMAGE = 'YOUR_DOCKERHUB_USERNAME/unit-converter'
+        DOCKER_IMAGE = 'avinashs08/unit-converterr'
     }
 
     stages {
