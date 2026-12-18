@@ -7,6 +7,7 @@ pipeline {
     }
 
     stages {
+
         stage('Checkout') {
             steps {
                 checkout scm
@@ -23,7 +24,9 @@ pipeline {
         stage('Docker Build') {
             steps {
                 echo 'Building Docker image'
+
                 bat 'docker build -t %DOCKER_IMAGE%:%BUILD_NUMBER% .'
+
                 bat 'docker tag %DOCKER_IMAGE%:%BUILD_NUMBER% %DOCKER_IMAGE%:latest'
             }
         }
@@ -39,12 +42,22 @@ pipeline {
                 ]) {
                     powershell '''
                         $env:DOCKER_PASS | docker login -u $env:DOCKER_USER --password-stdin
-                        if ($LASTEXITCODE -ne 0) { 
-                            exit 1 }
-                    '''
 
-                        docker push avinashs08/unit-converterr:12
-                        docker push avinashs08/unit-converterr:latest
+                        if ($LASTEXITCODE -ne 0) {
+                            exit 1
+                        }
+
+                        docker push "$env:DOCKER_IMAGE:$env:BUILD_NUMBER"
+
+                        if ($LASTEXITCODE -ne 0) {
+                            exit 1
+                        }
+
+                        docker push "$env:DOCKER_IMAGE:latest"
+
+                        if ($LASTEXITCODE -ne 0) {
+                            exit 1
+                        }
                     '''
                 }
             }
@@ -55,6 +68,7 @@ pipeline {
         success {
             echo 'Unit Converter image uploaded successfully!'
         }
+
         failure {
             echo 'Pipeline failed. Check Console Output.'
         }
